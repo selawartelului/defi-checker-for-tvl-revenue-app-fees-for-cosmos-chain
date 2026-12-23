@@ -1,0 +1,80 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract CosmosDeFiChecker {
+
+    address public owner;
+
+    struct Protocol {
+        string name;
+        string chain;
+        uint256 tvl;
+        uint256 revenue;
+        uint256 appFees;
+        uint256 updatedAt;
+        bool active;
+    }
+
+    mapping(uint256 => Protocol) public protocols;
+    uint256 public protocolCount;
+
+    event ProtocolAdded(uint256 id, string name);
+    event DataUpdated(uint256 id, uint256 tvl, uint256 revenue, uint256 fees);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not authorized");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function addProtocol(
+        string memory name,
+        string memory chain
+    ) external onlyOwner {
+        protocolCount++;
+
+        protocols[protocolCount] = Protocol({
+            name: name,
+            chain: chain,
+            tvl: 0,
+            revenue: 0,
+            appFees: 0,
+            updatedAt: block.timestamp,
+            active: true
+        });
+
+        emit ProtocolAdded(protocolCount, name);
+    }
+
+    function updateData(
+        uint256 id,
+        uint256 newTVL,
+        uint256 newRevenue,
+        uint256 newFees
+    ) external onlyOwner {
+        require(protocols[id].active, "Invalid protocol");
+
+        protocols[id].tvl = newTVL;
+        protocols[id].revenue = newRevenue;
+        protocols[id].appFees = newFees;
+        protocols[id].updatedAt = block.timestamp;
+
+        emit DataUpdated(id, newTVL, newRevenue, newFees);
+    }
+
+    function getProtocol(
+        uint256 id
+    ) external view returns (Protocol memory) {
+        return protocols[id];
+    }
+
+    function deactivateProtocol(
+        uint256 id
+    ) external onlyOwner {
+        protocols[id].active = false;
+    }
+}
